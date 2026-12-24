@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "author": "Off-Grid Mesh Network Cluster (2-Node)",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp1",
+      "top": -100.0,
+      "left": -200.0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": -250.0,
+      "left": -250.0,
+      "attrs": { "temperature": "25", "humidity": "50" }
+    },
+    {
+      "type": "wokwi-gas-sensor",
+      "id": "gas1",
+      "top": -250.0,
+      "left": -120.0,
+      "attrs": {}
+    },
+
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp2",
+      "top": -100.0,
+      "left": 200.0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht2",
+      "top": -250.0,
+      "left": 150.0,
+      "attrs": { "temperature": "28", "humidity": "55" }
+    },
+    {
+      "type": "wokwi-gas-sensor",
+      "id": "gas2",
+      "top": -250.0,
+      "left": 280.0,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [ "esp1:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp1:RX", "$serialMonitor:TX", "", [] ],
+    [ "dht1:VCC", "esp1:3V3", "red", [ "v0" ] ],
+    [ "dht1:GND", "esp1:GND.1", "black", [ "v0" ] ],
+    [ "dht1:SDA", "esp1:4", "green", [ "v0" ] ],
+    [ "gas1:VCC", "esp1:3V3", "red", [ "v0" ] ],
+    [ "gas1:GND", "esp1:GND.2", "black", [ "v0" ] ],
+    [ "gas1:A0", "esp1:34", "orange", [ "v0" ] ],
+
+    [ "dht2:VCC", "esp2:3V3", "red", [ "v0" ] ],
+    [ "dht2:GND", "esp2:GND.1", "black", [ "v0" ] ],
+    [ "dht2:SDA", "esp2:4", "green", [ "v0" ] ],
+    [ "gas2:VCC", "esp2:3V3", "red", [ "v0" ] ],
+    [ "gas2:GND", "esp2:GND.2", "black", [ "v0" ] ],
+    [ "gas2:A0", "esp2:34", "orange", [ "v0" ] ]
+  ],
+  "dependencies": {}
+}

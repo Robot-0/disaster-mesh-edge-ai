@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Off-Grid Disaster Mesh Portal (3-Node Scale)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen p-6 font-sans">
+
+  <!-- Header -->
+  <header class="flex justify-between items-center border-b border-slate-700 pb-4 mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-emerald-400">🚨 Off-Grid Disaster Response Mesh Portal</h1>
+      <p class="text-xs text-slate-400">Multi-Node Gateway Operations Center (Active Cluster: 3 Nodes)</p>
+    </div>
+    <div id="connection-status" class="px-3 py-1 text-xs font-bold rounded bg-yellow-500/20 text-yellow-400 border border-yellow-500/50">
+      CONNECTING TO MESH...
+    </div>
+  </header>
+
+  <!-- Main Grid Layout -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+
+    <!-- Active Nodes Telemetry Grid -->
+    <div class="lg:col-span-2 bg-slate-800 rounded-lg p-5 border border-slate-700 shadow-lg">
+      <h2 class="text-lg font-semibold text-slate-200 mb-4 flex items-center justify-between">
+        <span>📡 Active Mesh Nodes (Layer 1 & Layer 2)</span>
+        <span class="text-xs font-mono bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded border border-emerald-500/30">3 Nodes Online</span>
+      </h2>
+
+      <!-- Dynamic Cards Container -->
+      <div id="nodes-container" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="col-span-3 text-center py-10 text-slate-500 text-sm italic">
+          Waiting for telemetry transmissions from NODE_01, NODE_02, and NODE_03...
+        </div>
+      </div>
+    </div>
+
+    <!-- Gateway NLP Triage Feed -->
+    <div class="bg-slate-800 rounded-lg p-5 border border-slate-700 shadow-lg">
+      <h2 class="text-lg font-semibold text-slate-200 mb-4">🚨 NLP Emergency Triage Feed (Layer 3)</h2>
+      <div id="triage-feed" class="space-y-3 max-h-[520px] overflow-y-auto pr-1">
+        <p class="text-xs text-slate-500 italic">Waiting for survivor distress signals...</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- JavaScript WebSocket Connection -->
+  <script>
+    const statusTag = document.getElementById('connection-status');
+    const nodesContainer = document.getElementById('nodes-container');
+    const triageFeed = document.getElementById('triage-feed');
+
+    const activeNodes = {};
+
+    // Connect to Gateway WebSocket Server on Port 8766
+    const ws = new WebSocket('ws://localhost:8766');
+
+    ws.onopen = () => {
+      statusTag.innerText = 'ONLINE (ws://localhost:8766)';
+      statusTag.className = 'px-3 py-1 text-xs font-bold rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/50';
+    };
+
+    ws.onclose = () => {
+      statusTag.innerText = 'OFFLINE';
+      statusTag.className = 'px-3 py-1 text-xs font-bold rounded bg-rose-500/20 text-rose-400 border border-rose-500/50';
+    };
+
+    function renderOrCreateNodeCard(nodeId, tel, phy) {
+      let card = document.getElementById(`node-card-${nodeId}`);
+
+      // Risk badge styling
+      let riskLabel = 'LOW / NORMAL';
+      let riskClass = 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50';
+      if (tel.risk_code === 2) {
+        riskLabel = 'HIGH RISK';
+        riskClass = 'bg-rose-500/20 text-rose-400 border-rose-500/50';
+      } else if (tel.risk_code === 1) {
+        riskLabel = 'MODERATE';
+        riskClass = 'bg-amber-500/20 text-amber-400 border-amber-500/50';
+      }
+
+      if (!card) {
+        if (Object.keys(activeNodes).length === 0) {
+          nodesContainer.innerHTML = ''; // Clear placeholder message
+        }
+
+        card = document.createElement('div');
+        card.id = `node-card-${nodeId}`;
+        card.className = 'bg-slate-900/90 p-4 rounded-lg border border-slate-700/80 space-y-3 shadow flex flex-col justify-between';
+        nodesContainer.appendChild(card);
+      }
+
+      activeNodes[nodeId] = true;
+
+      card.innerHTML = `
+        <div>
+          <div class="flex justify-between items-center mb-3 pb-2 border-b border-slate-800">
+            <span class="font-bold font-mono text-emerald-400 text-base">${nodeId}</span>
+            <span class="text-[10px] font-mono bg-slate-800 px-2 py-0.5 rounded text-slate-400">Seq #${tel.seq}</span>
+          </div>
+
+          <div class="space-y-2 text-xs">
+            <div class="flex justify-between">
+              <span class="text-slate-400">Temp / Humidity:</span>
+              <span class="font-mono text-cyan-400 font-bold">${tel.temp}°C / ${tel.humidity}%</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Gas ADC (MQ2):</span>
+              <span class="font-mono text-amber-400 font-bold">${tel.gas_raw}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Battery Voltage:</span>
+              <span class="font-mono text-emerald-400 font-bold">${tel.v_batt} V</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">TinyML Fire Risk:</span>
+              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded border ${riskClass}">${riskLabel}</span>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-2 border-t border-slate-800 space-y-1.5 text-xs">
+            <div class="flex justify-between">
+              <span class="text-slate-500">RSSI / SNR:</span>
+              <span class="font-mono text-indigo-300">${phy.rssi_dbm} dBm / ${phy.snr_db} dB</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">PDR / Airtime:</span>
+              <span class="font-mono text-teal-300">${phy.pdr_percent}% (${phy.airtime_ms}ms)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3 text-[10px] text-slate-500 text-right italic border-t border-slate-800/50 pt-1">
+          Status: ${phy.packet_status}
+        </div>
+      `;
+    }
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      const tel = data.telemetry;
+      const phy = data.mesh_physics;
+
+      // Update node telemetry UI
+      renderOrCreateNodeCard(tel.node_id, tel, phy);
+
+      // Append Layer 3 Triage alert when attached
+      if (data.nlp_triage) {
+        const triage = data.nlp_triage;
+        const card = document.createElement('div');
+        card.className = 'bg-slate-900/80 p-3 rounded border border-slate-700 text-xs space-y-1';
+
+        let badgeColor = triage.urgency.includes('P1') 
+          ? 'text-rose-400 border-rose-500/50 bg-rose-500/10' 
+          : 'text-amber-400 border-amber-500/50 bg-amber-500/10';
+
+        card.innerHTML = `
+          <div class="flex justify-between items-center font-bold">
+            <span class="text-slate-200">${triage.category}</span>
+            <span class="px-1.5 py-0.5 rounded border ${badgeColor}">${triage.urgency}</span>
+          </div>
+          <p class="text-slate-300 italic font-mono">"${triage.text}"</p>
+          <div class="text-[10px] text-slate-500 flex justify-between">
+            <span>Confidence: ${triage.confidence_pct}%</span>
+            <span class="font-mono text-emerald-400">Origin: ${tel.node_id}</span>
+          </div>
+        `;
+
+        if (triageFeed.children[0]?.tagName === 'P') {
+          triageFeed.innerHTML = '';
+        }
+        triageFeed.prepend(card);
+      }
+    };
+  </script>
+
+</body>
+</html>
